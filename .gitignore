@@ -1,0 +1,23 @@
+# Binaries
+user-service/user-app
+menu-service/menu-app
+*.exe
+*.test
+*.out
+
+# Database Data (Volumes)
+user_db_data/
+menu_db_data/
+
+# Environment Variables
+.env
+user-service/.env
+menu-service/.env
+
+# IDE and OS files
+.vscode/
+.idea/
+.DS_Store
+
+# Go Dependencies (Optional: ถ้าไม่ได้ใช้ vendor)
+# vendor/

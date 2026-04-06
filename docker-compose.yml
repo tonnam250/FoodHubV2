@@ -1,0 +1,72 @@
+version: '3.8'
+
+services:
+  #User Service
+  user-db:
+    image: postgres:16-alpine
+    container_name: user_postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: 1234
+      POSTGRES_DB: userdb
+    ports:
+      - "5431:5432"
+    healthcheck:
+      # แก้ตรง -U ให้เป็น myuser ตามที่คุณตั้งไว้
+      test: ["CMD-SHELL", "pg_isready -U postgres -d userdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - user_db_data:/var/lib/postgresql/data # แก้ชื่อให้ตรงกับด้านล่าง
+
+  user-app:
+    build: ./user-service
+    container_name: user_app_container
+    ports:
+      - "3001:3001"
+    depends_on:
+      user-db:
+        condition: service_healthy
+    environment:
+      DB_HOST: user-db
+      DB_USER: postgres       # ให้ตรงกับในโค้ด Go os.Getenv("DB_USER")
+      DB_PASS: 1234   # ให้ตรงกับในโค้ด Go os.Getenv("DB_PASS")
+      DB_NAME: userdb       # ให้ตรงกับในโค้ด Go os.Getenv("DB_NAME")
+
+  # Menu Service
+  menu-db:
+    image: postgres:16-alpine
+    container_name: menu_postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: 1234
+      POSTGRES_DB: menudb
+    ports:
+      - "5432:5432"
+    healthcheck:
+      # แก้ตรง -U ให้เป็น myuser ตามที่คุณตั้งไว้
+      test: ["CMD-SHELL", "pg_isready -U postgres -d menudb"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - menu_db_data:/var/lib/postgresql/data # แก้ชื่อให้ตรงกับด้านล่าง
+
+  menu-app:
+    build: ./menu-service
+    container_name: menu_app_container
+    ports:
+      - "3002:3002"
+    depends_on:
+      menu-db:
+        condition: service_healthy
+    environment:
+      DB_HOST: menu-db
+      DB_USER: postgres       # ให้ตรงกับในโค้ด Go os.Getenv("DB_USER")
+      DB_PASS: 1234   # ให้ตรงกับในโค้ด Go os.Getenv("DB_PASS")
+      DB_NAME: menudb       # ให้ตรงกับในโค้ด Go os.Getenv("DB_NAME")
+
+volumes:
+  user_db_data: # ชื่อต้องตรงกับที่ใช้ใน service
+  menu_db_data:
