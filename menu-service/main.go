@@ -11,15 +11,10 @@ import (
 )
 
 type MenuItem struct {
-	ID    int    `gorm:"primaryKey" json:"id"`
+	ID    uint   `gorm:"primaryKey;autoIncrement" json:"id"`
 	Name  string `json:"name"`
 	Price int    `json:"price"`
 }
-
-// var menus = []MenuItem{
-// 	{ID: 1, Name: "fried chicken", Price: 25},
-// 	{ID: 2, Name: "french fries", Price: 40},
-// }
 
 var db *gorm.DB
 
@@ -50,14 +45,21 @@ func main() {
 	r.POST("/menu", func(c *gin.Context) {
 		var menu MenuItem
 
-		//Get Json Request & error handling
+		//รับ JSON
 		if err := c.ShouldBindJSON(&menu); err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 			fmt.Println(err)
 			return
 		}
 
-		db.Create(&menu)
+		// บันทึกลง db และถ้ามี error จะไม่ส่ง message ไป queue
+		result := db.Create(&menu)
+		if result.Error != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": result.Error.Error()})
+			return
+		}
+
+		publishMenuCreated(menu.ID, menu.Price)
 
 		c.JSON(http.StatusCreated, gin.H{
 			"message": "Menu added!",
@@ -68,7 +70,7 @@ func main() {
 	r.GET("/menu", func(c *gin.Context) {
 		var menus []MenuItem
 
-		if err := db.Find(&menus).Error; err != nil {
+		if err := db.Order("id ASC").Find(&menus).Error; err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 			return
 		}
