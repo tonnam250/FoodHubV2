@@ -16,7 +16,7 @@ type MenuPrice struct {
 }
 
 func initRabbitMQConsumer() {
-	cb := utils.NewRabbitMQBreaker()
+	cb := utils.NewCircuitBreaker()
 	var conn *amqp.Connection
 
 	log.Println("Order Service: Connecting to RabbitMQ...")

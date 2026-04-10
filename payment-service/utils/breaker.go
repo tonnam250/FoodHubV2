@@ -6,9 +6,9 @@ import (
 	"github.com/sony/gobreaker" // ต้อง go get github.com/sony/gobreaker
 )
 
-func NewRabbitMQBreaker() *gobreaker.CircuitBreaker {
+func NewCircuitBreaker() *gobreaker.CircuitBreaker {
 	settings := gobreaker.Settings{
-		Name:        "RabbitMQ-Breaker",
+		Name:        "Circuit-Breaker",
 		MaxRequests: 3,
 		Interval:    10 * time.Second,
 		Timeout:     30 * time.Second,

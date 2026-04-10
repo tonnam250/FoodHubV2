@@ -18,7 +18,7 @@ type OrderCreatedEvent struct {
 }
 
 func initRabbitMQConsumer() {
-	cb := utils.NewRabbitMQBreaker()
+	cb := utils.NewCircuitBreaker()
 	var conn *amqp.Connection
 
 	log.Println("Payment Service: Connecting to RabbitMQ...")

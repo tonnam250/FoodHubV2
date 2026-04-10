@@ -2,8 +2,11 @@ package main
 
 import (
 	"fmt"
+	"log"
+	"menu-service/utils"
 	"net/http"
 	"os"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/driver/postgres"
@@ -19,25 +22,7 @@ type MenuItem struct {
 var db *gorm.DB
 
 func main() {
-	// Connect DB
-	host := os.Getenv("DB_HOST")
-	user := os.Getenv("DB_USER")
-	pass := os.Getenv("DB_PASS")
-	name := os.Getenv("DB_NAME")
-	port := os.Getenv("DB_PORT")
-
-	if port == "" {
-		port = "5432" // ค่าเริ่มต้นของ Postgres
-	}
-
-	dsn := fmt.Sprintf("host=%s user=%s password=%s dbname=%s port=%s sslmode=disable",
-		host, user, pass, name, port)
-
-	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{})
-	if err != nil {
-		panic("Failed to connect to database!")
-	}
-
+	initDB()
 	db.AutoMigrate(&MenuItem{})
 
 	r := gin.Default()
@@ -117,4 +102,30 @@ func main() {
 	})
 
 	r.Run(":3002")
+}
+
+func initDB() {
+
+	cb := utils.NewCircuitBreaker()
+
+	dsn := fmt.Sprintf("host=%s user=%s password=%s dbname=%s port=%s sslmode=disable",
+		os.Getenv("DB_HOST"), os.Getenv("DB_USER"), os.Getenv("DB_PASS"), os.Getenv("DB_NAME"), os.Getenv("DB_PORT"))
+
+	for {
+		_, err := cb.Execute(func() (any, error) {
+			var errConn error
+			db, errConn = gorm.Open(postgres.Open(dsn), &gorm.Config{})
+			return db, errConn
+		})
+
+		if err != nil {
+			// ถ้าพัง (วงจร Open หรือ Error จาก DB) ให้รอแล้ววนลูปใหม่
+			log.Printf("DB Connection failed (Circuit Breaker): %v. Retrying in 2s...", err)
+			time.Sleep(2 * time.Second)
+			continue
+		}
+
+		log.Println("✅ Database connected successfully!")
+		break
+	}
 }
