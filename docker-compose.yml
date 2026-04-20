@@ -180,6 +180,7 @@ services:
       DB_NAME: authdb
       DB_PORT: ${DB_PORT}
       RABBITMQ_URL: ${RABBITMQ_URL}
+      JWT_SECRET: ${JWT_SECRET}
 
   # --- RabbitMQ ---
   rabbitmq:
