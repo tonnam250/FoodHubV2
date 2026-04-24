@@ -74,6 +74,42 @@ func main() {
 		})
 	})
 
+	r.POST("/login", func(c *gin.Context) {
+		var input struct {
+			Username string `json:"username" binding:"required"`
+			Password string `json:"password" binding:"required"`
+		}
+		c.ShouldBindJSON(&input)
+
+		if err := c.ShouldBindJSON(&input); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "กรุณากรอก Username และ Password"})
+			return
+		}
+
+		var user UserLogin
+		if err := db.Where("username = ?", input.Username).First(&user).Error; err != nil {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "Username หรือ Password ไม่ถูกต้อง"})
+			return
+		}
+
+		err := bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(input.Password))
+		if err != nil {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "Username หรือ Password ไม่ถูกต้อง"})
+			return
+		}
+
+		token, err := utils.GenerateJWT(user.ID) // อย่าลืมสร้างฟังก์ชันนี้ใน utils นะครับ
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "สร้าง Token ไม่สำเร็จ"})
+			return
+		}
+
+		c.JSON(http.StatusOK, gin.H{
+			"message": "Login successful",
+			"token":   token,
+		})
+	})
+
 	r.Run(":3005")
 }
 
