@@ -19,5 +19,8 @@ menu-service/.env
 .idea/
 .DS_Store
 
+# Claude Code
+.claude/
+
 # Go Dependencies (Optional: ถ้าไม่ได้ใช้ vendor)
 # vendor/
